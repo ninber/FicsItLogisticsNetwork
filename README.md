@@ -43,6 +43,10 @@ FILN is a native SML mod. No Lua dispatcher, UE4SS or Smarter Truck Stations dep
 
 ## Quick start
 
+[![Watch the FILN quick-start tutorial on YouTube](https://i.ytimg.com/vi/aV-aWItap-c/hqdefault.jpg)](https://www.youtube.com/watch?v=aV-aWItap-c)
+
+[Watch the FILN quick-start tutorial on YouTube](https://www.youtube.com/watch?v=aV-aWItap-c)
+
 Install FILN through [Satisfactory Mod Manager / SMR](https://ficsit.app/) when the beta package is approved and available. The beta targets SML **3.12.1** and game build **CL 520140**; check compatibility before installing. A GitHub source archive is not an installable mod.
 
 Start small: one depot, one provider, one requester, one vehicle and a single solid resource. Connect the stations with accessible roads and supply power to all stations.
