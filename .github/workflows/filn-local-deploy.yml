@@ -1,0 +1,62 @@
+name: FILN local build and deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: filn-local-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: [self-hosted, Linux, X64, filn-local]
+    timeout-minutes: 120
+    steps:
+      - name: Verify host prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v distrobox >/dev/null
+          command -v git >/dev/null
+          distrobox list | grep -F 'satisfactory-modding-nvidia'
+          test -d "$HOME/workspace/github/FILN-standalone-workflow/.git" || {
+            echo "::error::Canonical HOST checkout missing: $HOME/workspace/github/FILN-standalone-workflow"
+            exit 1
+          }
+      - name: Update canonical HOST checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          repo="$HOME/workspace/github/FILN-standalone-workflow"
+          git -C "$repo" fetch origin main
+          git -C "$repo" checkout main
+          git -C "$repo" pull --ff-only origin main
+          actual="$(git -C "$repo" rev-parse HEAD)"
+          if [ "$actual" != "$EXPECTED_SHA" ]; then
+            echo "::error::HOST checkout $actual does not match workflow commit $EXPECTED_SHA. Retry workflow on current main."
+            exit 1
+          fi
+      - name: Build and deploy inside Distrobox
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Distrobox sees the host home directory. Build script handles the existing sync/deploy process.
+          distrobox enter satisfactory-modding-nvidia -- bash -lc '
+            set -euo pipefail
+            cd "$HOME/workspace/github/FILN-standalone-workflow"
+            test -f scripts/build-deploy.sh || { echo "Missing scripts/build-deploy.sh"; exit 1; }
+            bash scripts/build-deploy.sh
+          '
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          echo "## FILN local build/deploy" >> "$GITHUB_STEP_SUMMARY"
+          echo "Target commit: \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Runner: \`${{ runner.name }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Check the build step logs for packaging and local deployment confirmation." >> "$GITHUB_STEP_SUMMARY"
